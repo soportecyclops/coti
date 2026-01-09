@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema Profesional de Tasación - Flujo Secuencial</title>
+    <style>
+        :root {
+            --primary: #004085; /* Azul corporativo serio */
+            --secondary: #0056b3;
+            --accent: #17a2b8;
+            --bg-light: #f8f9fa;
+            --text-dark: #343a40;
+            --border: #dee2e6;
+            --success: #28a745;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        /* HEADER & STEPPER */
+        header {
+            background-color: var(--primary);
+            color: white;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .stepper {
+            display: flex;
+            gap: 10px;
+        }
+
+        .step-indicator {
+            padding: 5px 15px;
+            border-radius: 20px;
+            background: rgba(255,255,255,0.2);
+            font-size: 0.85rem;
+            font-weight: bold;
+            cursor: default;
+        }
+
+        .step-indicator.active {
+            background: white;
+            color: var(--primary);
+            box-shadow: 0 0 5px rgba(255,255,255,0.5);
+        }
+
+        .step-indicator.completed {
+            background: var(--success);
+            color: white;
+        }
+
+        /* MAIN CONTENT AREA */
+        main {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+            max-width: 1200px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .view-section {
+            display: none; /* Oculto por defecto */
+            animation: fadeIn 0.4s ease;
+        }
+
+        .view-section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h2 { border-bottom: 2px solid var(--primary); padding-bottom: 10px; margin-top: 0; color: var(--primary); }
+        h3 { color: var(--secondary); font-size: 1.1rem; margin-top: 20px; }
+
+        /* FORMULARIOS & GRID */
+        .card {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 25px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .form-group {
+            margin-bottom: 5px;
+        }
+
+        label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #555;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            font-size: 0.95rem;
+        }
+        
+        input:focus, select:focus {
+            border-color: var(--secondary);
+            outline: none;
+        }
+
+        .full-width { grid-column: 1 / -1; }
+
+        /* BOTONES */
+        .action-bar {
+            margin-top: 30px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .btn {
+            padding: 10px 25px;
+            border: none;
+            border-radius: 4px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 1rem;
+        }
+
+        .btn-primary { background-color: var(--primary); color: white; }
+        .btn-primary:hover { background-color: var(--secondary); }
+
+        .btn-secondary { background-color: #6c757d; color: white; }
+        .btn-secondary:hover { background-color: #5a6268; }
+
+        .btn-add { background-color: var(--accent); color: white; padding: 5px 15px; font-size: 0.9rem; }
+        .btn-danger { background-color: #dc3545; color: white; padding: 4px 8px; font-size: 0.8rem; }
+
+        /* TABLAS ESPECÍFICAS */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            font-size: 0.9rem;
+        }
+
+        .data-table th, .data-table td {
+            border: 1px solid var(--border);
+            padding: 10px;
+            text-align: left;
+        }
+
+        .data-table th { background-color: #e9ecef; font-weight: 600; }
+        .data-table td input { border: none; background: transparent; width: 100%; }
+        .data-table td input:focus { border: 1px solid var(--secondary); background: white; }
+
+        /* TABLA FINAL DE COMPOSICIÓN */
+        .composition-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            font-size: 0.95rem;
+            border: 2px solid var(--text-dark);
+        }
+
+        .composition-table th, .composition-table td {
+            border: 1px solid var(--text-dark);
+            padding: 12px;
+            text-align: center;
+        }
+
+        .composition-table th { background-color: var(--primary); color: white; }
+        .composition-table .row-highlight { background-color: #e8f4f8; font-weight: bold; }
+        .composition-table .input-cell { width: 80px; text-align: center; }
+
+        /* SELECTOR CUALITATIVO (RADIO) */
+        .qual-selector {
+            display: flex;
+            gap: 5px;
+        }
+        .qual-radio { display: none; }
+        .qual-label {
+            flex: 1;
+            text-align: center;
+            padding: 5px;
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+        .qual-radio:checked + .qual-label {
+            background-color: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+        .qual-radio[value="-1"]:checked + .qual-label { background-color: #dc3545; border-color: #dc3545; } /* Rojo para inferior */
+        .qual-radio[value="1"]:checked + .qual-label { background-color: var(--success); border-color: var(--success); } /* Verde para superior */
+
+    </style>
+</head>
+<body>
+
+<header>
+    <div style="font-size: 1.2rem; font-weight: bold;">SISTEMA TASADOR PRO v2.0</div>
+    <div class="stepper">
+        <div class="step-indicator active" id="step-ind-1">1. Propiedad</div>
+        <div class="step-indicator" id="step-ind-2">2. Comparables</div>
+        <div class="step-indicator" id="step-ind-3">3. Ajustes</div>
+        <div class="step-indicator" id="step-ind-4">4. Resultado</div>
+    </div>
+</header>
+
+<main>
+
+    <!-- VISTA 1: FICHA DE LA PROPIEDAD -->
+    <section id="view-1" class="view-section active">
+        <h2>1. Ficha Técnica del Inmueble a Tasar</h2>
+        <div class="card">
+            <div class="form-grid">
+                <div class="form-group full-width">
+                    <label>Dirección Exacta</label>
+                    <input type="text" id="prop-address" placeholder="Calle, Número, Piso, Departamento, Localidad, Provincia, Código Postal">
+                </div>
+                
+                <div class="form-group">
+                    <label>Tipo de Propiedad</label>
+                    <select id="prop-type">
+                        <option value="departamento">Departamento</option>
+                        <option value="casa">Casa</option>
+                        <option value="ph">PH</option>
+                        <option value="local_comercial">Local Comercial</option>
+                        <option value="oficina">Oficina</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Antigüedad (Años)</label>
+                    <input type="number" id="prop-age" value="0" min="0">
+                </div>
+
+                <div class="form-group">
+                    <label>Estado General</label>
+                    <select id="prop-state">
+                        <option value="a_estrenar">A Estrenar</option>
+                        <option value="excelente">Excelente</option>
+                        <option value="muy_bueno" selected>Muy Bueno</option>
+                        <option value="bueno">Bueno</option>
+                        <option value="regular">Regular (A refaccionar)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Calidad Constructiva</label>
+                    <select id="prop-quality">
+                        <option value="standard">Standard</option>
+                        <option value="medio">Medio</option>
+                        <option value="alto" selected>Alto</option>
+                        <option value="lujo">Lujo</option>
+                    </select>
+                </div>
+            </div>
+
+            <h3>Superficies y Ambientes</h3>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Superficie Total (m²)</label>
+                    <input type="number" id="s-total" step="0.01">
+                </div>
+                <div class="form-group">
+                    <label>Superficie Cubierta (m²)</label>
+                    <input type="number" id="s-cubierta" step="0.01">
+                </div>
+                <div class="form-group">
+                    <label>Superficie Semicubierta (m²)</label>
+                    <input type="number" id="s-semi" step="0.01">
+                </div>
+                <div class="form-group">
+                    <label>Superficie Descubierta (m²)</label>
+                    <input type="number" id="s-descubierta" step="0.01">
+                </div>
+                <div class="form-group">
+                    <label>Balcones / Terrazas (m²)</label>
+                    <input type="number" id="s-balcon" step="0.01">
+                </div>
+                <div class="form-group">
+                    <label>Cantidad de Ambientes</label>
+                    <input type="number" id="prop-ambientes" value="2">
+                </div>
+            </div>
+
+            <h3>Detalles Adicionales</h3>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Orientación Principal</label>
+                    <select id="prop-orientacion">
+                        <option value="">Seleccionar</option>
+                        <option value="N">Norte</option>
+                        <option value="S">Sur</option>
+                        <option value="E">Este</option>
+                        <option value="O">Oeste</option>
+                        <option value="NE">Noreste</option>
+                        <option value="SE">Sudeste</option>
+                        <option value="NO">Noroeste</option>
+                        <option value="SO">Sudoeste</option>
+                        <option value="int">Interna / Contrafrente</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Posición (Piso / Nivel)</label>
+                    <input type="text" id="prop-piso" placeholder="Ej: 5to, PB, Altura">
+                </div>
+                <div class="form-group">
+                    <label>Expensas Aprox. (ARS)</label>
+                    <input type="number" id="prop-expensas">
+                </div>
+                <div class="form-group full-width">
+                    <label>Observaciones Técnicas Relevantes</label>
+                    <textarea id="prop-obs" rows="3" placeholder="Ej: Frente amplio, luminosidad, vista al río, calidad de terminaciones..."></textarea>
+                </div>
+            </div>
+        </div>
+        
+        <div class="action-bar">
+            <div></div> <!-- Spacer -->
+            <button class="btn btn-primary" onclick="goToStep(2)">SIGUIENTE: Cargar Comparables &rarr;</button>
+        </div>
+    </section>
+
+
+    <!-- VISTA 2: CARGA DE COMPARABLES -->
+    <section id="view-2" class="view-section">
+        <h2>2. Propiedades Comparables del Mercado</h2>
+        <p style="color:#666; margin-bottom: 20px;">Ingrese los datos obtenidos de avisos inmobiliarios o relevamientos de campo.</p>
+        
+        <div class="card">
+            <h3>Nuevo Comparable</h3>
+            <div class="form-grid" style="background: #f1f3f5; padding: 15px; border-radius: 4px;">
+                <div class="form-group">
+                    <label>Dirección / Ref.</label>
+                    <input type="text" id="comp-address" placeholder="Calle y Número o Link al aviso">
+                </div>
+                <div class="form-group">
+                    <label>Precio Venta (Total)</label>
+                    <input type="number" id="comp-price" placeholder="USD o Valor Moneda Local">
+                </div>
+                <div class="form-group">
+                    <label>Superficie Total (m²)</label>
+                    <input type="number" id="comp-surface" placeholder="m2 totales avisados">
+                </div>
+                <div class="form-group">
+                    <label>Antigüedad</label>
+                    <input type="number" id="comp-age" placeholder="Años">
+                </div>
+                <div class="form-group">
+                    <label>Estado (Según aviso)</label>
+                    <select id="comp-state">
+                        <option value="excelente">Excelente</option>
+                        <option value="bueno">Bueno</option>
+                        <option value="regular">Regular</option>
+                    </select>
+                </div>
+                <div class="form-group" style="display: flex; align-items: flex-end;">
+                    <button class="btn btn-add" onclick="addComparable()">+ Agregar a la Lista</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Lista de Comparables Seleccionados</h3>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Referencia</th>
+                        <th>Precio Venta</th>
+                        <th>Sup. Total</th>
+                        <th>Precio/m² Bruto</th>
+                        <th>Acción</th>
+                    </tr>
+                </thead>
+                <tbody id="comparables-list">
+                    <!-- JS llenará esto -->
+                    <tr><td colspan="5" style="text-align:center; color:#999;">No hay comparables cargados aún.</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="action-bar">
+            <button class="btn btn-secondary" onclick="goToStep(1)">&larr; Volver a Propiedad</button>
+            <button class="btn btn-primary" onclick="goToStep(3)">SIGUIENTE: Ajustar Valores &rarr;</button>
+        </div>
+    </section>
+
+
+    <!-- VISTA 3: AJUSTE CUALITATIVO Y VRBT -->
+    <section id="view-3" class="view-section">
+        <h2>3. Ajuste de Valor y Ponderación</h2>
+        <p style="color:#666;">Compare cada propiedad con la <strong>Propiedad Objetivo</strong>. Seleccione si el comparable es Inferior, Igual o Superior en cada concepto para ajustar su valor por m².</p>
+
+        <div class="card">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th style="width: 25%;">Comparable</th>
+                        <th style="width: 15%;">Precio/m² Base</th>
+                        <th style="width: 10%;">Ubicación</th>
+                        <th style="width: 10%;">Estado/Conserv.</th>
+                        <th style="width: 10%;">Calidad</th>
+                        <th style="width: 15%;">Factor Ajuste</th>
+                        <th style="width: 15%;">Precio/m² Ajustado</th>
+                    </tr>
+                </thead>
+                <tbody id="adjustment-grid">
+                    <!-- JS generará filas aquí -->
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card" style="background-color: #e8f4f8; border-left: 5px solid var(--secondary);">
+            <h3>Valor de Referencia del Bien Tasado (VRBT)</h3>
+            <p>El sistema calcula el promedio de los valores ajustados para determinar el valor del m² pleno.</p>
+            <div style="font-size: 2rem; font-weight: bold; color: var(--primary); text-align: right; margin-top: 10px;">
+                $<span id="vrbt-result">0.00</span> / m²
+            </div>
+        </div>
+
+        <div class="action-bar">
+            <button class="btn btn-secondary" onclick="goToStep(2)">&larr; Volver a Comparables</button>
+            <button class="btn btn-primary" onclick="goToStep(4)">SIGUIENTE: Composición del Valor &rarr;</button>
+        </div>
+    </section>
+
+
+    <!-- VISTA 4: COMPOSICIÓN DEL VALOR -->
+    <section id="view-4" class="view-section">
+        <h2>4. Composición del Valor Final</h2>
+        
+        <div class="card">
+            <table class="composition-table">
+                <thead>
+                    <tr>
+                        <th>Concepto</th>
+                        <th>m² Reales</th>
+                        <th>% Coeficiente</th>
+                        <th>m² Homologados</th>
+                        <th>Valor/m² (VRBT)</th>
+                        <th>Valor Total ($)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Vivienda Unifamiliar (Total)</td>
+                        <td>-</td>
+                        <td>-</td>
+                        <td>-</td>
+                        <td>-</td>
+                        <td>-</td>
+                    </tr>
+                    <tr class="row-highlight">
+                        <td>Superficie Cubierta</td>
+                        <td class="input-cell" id="tbl-s-cubierta">0</td>
+                        <td>100%</td>
+                        <td id="tbl-h-cubierta">0</td>
+                        <td id="tbl-val-vrbt">0</td>
+                        <td id="tbl-sub-cubierta" style="text-align: right;">$ 0.00</td>
+                    </tr>
+                    <tr class="row-highlight">
+                        <td>Superficie Semicubierta</td>
+                        <td class="input-cell" id="tbl-s-semi">0</td>
+                        <td>50%</td>
+                        <td id="tbl-h-semi">0</td>
+                        <td id="tbl-val-vrbt-2">0</td>
+                        <td id="tbl-sub-semi" style="text-align: right;">$ 0.00</td>
+                    </tr>
+                    <tr class="row-highlight">
+                        <td>Superficie Descubierta</td>
+                        <td class="input-cell" id="tbl-s-descubierta">0</td>
+                        <td>20%</td>
+                        <td id="tbl-h-descubierta">0</td>
+                        <td id="tbl-val-vrbt-3">0</td>
+                        <td id="tbl-sub-descubierta" style="text-align: right;">$ 0.00</td>
+                    </tr>
+                    <tr class="row-highlight">
+                        <td>Superficie Balcón</td>
+                        <td class="input-cell" id="tbl-s-balcon">0</td>
+                        <td>33%</td>
+                        <td id="tbl-h-balcon">0</td>
+                        <td id="tbl-val-vrbt-4">0</td>
+                        <td id="tbl-sub-balcon" style="text-align: right;">$ 0.00</td>
+                    </tr>
+                    <tr>
+                        <td>Cochera y/o baulera Global</td>
+                        <td>-</td>
+                        <td>-</td>
+                        <td>-</td>
+                        <td>-</td>
+                        <td style="text-align: right;">$ 0.00</td>
+                    </tr>
+                    <tr>
+                        <td>Fuera de Plano Global</td>
+                        <td>-</td>
+                        <td>-</td>
+                        <td>-</td>
+                        <td>-</td>
+                        <td style="text-align: right;">$ 0.00</td>
+                    </tr>
+                    <tr style="height: 20px;"><td colspan="6"></td></tr> <!-- Spacer -->
+                    <tr style="background-color: var(--primary); color: white; font-weight: bold; font-size: 1.1rem;">
+                        <td colspan="5" style="text-align: right;">TOTAL VALOR DE TASACIÓN</td>
+                        <td id="tbl-grand-total" style="text-align: right;">$ 0.00</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="action-bar">
+            <button class="btn btn-secondary" onclick="goToStep(3)">&larr; Volver a Ajustes</button>
+            <button class="btn btn-primary" onclick="alert('Generando PDF del Informe Técnico...')">GENERAR INFORME FINAL</button>
+        </div>
+    </section>
+
+</main>
+
+<script>
+    // --- ESTADO GLOBAL DE LA APLICACIÓN ---
+    const appState = {
+        property: {},
+        comparables: [],
+        vrbt: 0
+    };
+
+    // --- NAVEGACIÓN ---
+    function goToStep(stepNumber) {
+        // Validación simple antes de avanzar
+        if (stepNumber === 2) {
+            if (!document.getElementById('prop-address').value) {
+                alert("Por favor complete al menos la dirección de la propiedad.");
+                return;
+            }
+            savePropertyData();
+        }
+        if (stepNumber === 3) {
+            if (appState.comparables.length === 0) {
+                alert("Debe cargar al menos un propiedad comparable.");
+                return;
+            }
+            renderAdjustmentGrid();
+            calculateVRBT();
+        }
+        if (stepNumber === 4) {
+            renderFinalTable();
+        }
+
+        // Actualizar UI visual
+        document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+        document.getElementById(`view-${stepNumber}`).classList.add('active');
+
+        document.querySelectorAll('.step-indicator').forEach(el => {
+            const num = parseInt(el.id.split('-')[2]);
+            el.classList.remove('active', 'completed');
+            if (num === stepNumber) el.classList.add('active');
+            if (num < stepNumber) el.classList.add('completed');
+        });
+    }
+
+    // --- PASO 1: GUARDAR DATOS ---
+    function savePropertyData() {
+        appState.property = {
+            address: document.getElementById('prop-address').value,
+            type: document.getElementById('prop-type').value,
+            age: document.getElementById('prop-age').value,
+            state: document.getElementById('prop-state').value,
+            quality: document.getElementById('prop-quality').value,
+            surfaces: {
+                total: document.getElementById('s-total').value,
+                cubierta: document.getElementById('s-cubierta').value,
+                semi: document.getElementById('s-semi').value,
+                descubierta: document.getElementById('s-descubierta').value,
+                balcon: document.getElementById('s-balcon').value
+            },
+            ambientes: document.getElementById('prop-ambientes').value,
+            orientation: document.getElementById('prop-orientacion').value
+        };
+    }
+
+    // --- PASO 2: MANEJO DE COMPARABLES ---
+    function addComparable() {
+        const address = document.getElementById('comp-address').value;
+        const price = parseFloat(document.getElementById('comp-price').value);
+        const surface = parseFloat(document.getElementById('comp-surface').value);
+
+        if (!address || !price || !surface) {
+            alert("Complete Dirección, Precio y Superficie.");
+            return;
+        }
+
+        const priceM2 = price / surface;
+
+        const comp = {
+            id: Date.now(),
+            address,
+            price,
+            surface,
+            priceM2, // Valor Bruto
+            adjustments: { location: 0, state: 0, quality: 0 } // 0 = Igual, -1 = Inf, 1 = Sup
+        };
+
+        appState.comparables.push(comp);
+        renderComparablesList();
+        
+        // Limpiar inputs
+        document.getElementById('comp-address').value = "";
+        document.getElementById('comp-price').value = "";
+        document.getElementById('comp-surface').value = "";
+    }
+
+    function renderComparablesList() {
+        const tbody = document.getElementById('comparables-list');
+        tbody.innerHTML = "";
+
+        appState.comparables.forEach((comp, index) => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${comp.address}</td>
+                <td>$${comp.price.toLocaleString()}</td>
+                <td>${comp.surface} m²</td>
+                <td>$${comp.priceM2.toFixed(2)}</td>
+                <td><button class="btn btn-danger" onclick="removeComparable(${index})">Eliminar</button></td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function removeComparable(index) {
+        appState.comparables.splice(index, 1);
+        renderComparablesList();
+    }
+
+    // --- PASO 3: LÓGICA DE AJUSTE Y VRBT ---
+    function renderAdjustmentGrid() {
+        const tbody = document.getElementById('adjustment-grid');
+        tbody.innerHTML = "";
+
+        appState.comparables.forEach((comp, index) => {
+            const tr = document.createElement('tr');
+            
+            // Generar HTML para Selectores de Criterios
+            const createRadio = (criteria, value, label) => `
+                <label style="display:inline; margin:0; padding:0;">
+                    <input type="radio" name="${criteria}_${index}" value="${value}" class="qual-radio" 
+                        ${comp.adjustments[criteria] === value ? 'checked' : ''}
+                        onchange="updateAdjustment(${index}, '${criteria}', ${value})">
+                    <span class="qual-label">${label}</span>
+                </label>
+            `;
+
+            tr.innerHTML = `
+                <td>
+                    <strong>${comp.address}</strong><br>
+                    <small>${comp.surface} m²</small>
+                </td>
+                <td id="base-m2-${index}">$${comp.priceM2.toFixed(2)}</td>
+                
+                <!-- Ubicación -->
+                <td style="text-align:center;">
+                    <div class="qual-selector">
+                        ${createRadio('location', -1, 'Inf')}
+                        ${createRadio('location', 0, 'Igual')}
+                        ${createRadio('location', 1, 'Sup')}
+                    </div>
+                </td>
+
+                <!-- Estado -->
+                <td style="text-align:center;">
+                    <div class="qual-selector">
+                        ${createRadio('state', -1, 'Inf')}
+                        ${createRadio('state', 0, 'Igual')}
+                        ${createRadio('state', 1, 'Sup')}
+                    </div>
+                </td>
+
+                <!-- Calidad -->
+                <td style="text-align:center;">
+                    <div class="qual-selector">
+                        ${createRadio('quality', -1, 'Inf')}
+                        ${createRadio('quality', 0, 'Igual')}
+                        ${createRadio('quality', 1, 'Sup')}
+                    </div>
+                </td>
+
+                <td id="factor-${index}" style="text-align:center; font-weight:bold;">0%</td>
+                <td id="adj-m2-${index}" style="text-align:right; font-weight:bold; color:var(--primary);">$${comp.priceM2.toFixed(2)}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function updateAdjustment(index, criteria, value) {
+        appState.comparables[index].adjustments[criteria] = value;
+        calculateRow(index);
+        calculateVRBT();
+    }
+
+    function calculateRow(index) {
+        const comp = appState.comparables[index];
+        
+        // Lógica de Ponderación (Ejemplo configurable)
+        // Ubicación pesa 5%, Estado 3%, Calidad 2%
+        const weights = { location: 0.05, state: 0.03, quality: 0.02 };
+        
+        let totalFactor = 0;
+        
+        for (const [key, weight] of Object.entries(weights)) {
+            totalFactor += comp.adjustments[key] * weight;
+        }
+
+        // Limitar factor (ej: +/- 15% max)
+        if (totalFactor > 0.15) totalFactor = 0.15;
+        if (totalFactor < -0.15) totalFactor = -0.15;
+
+        const adjustedPrice = comp.priceM2 * (1 + totalFactor);
+
+        // UI Update
+        const sign = totalFactor > 0 ? '+' : '';
+        document.getElementById(`factor-${index}`).innerText = `${sign}${(totalFactor * 100).toFixed(1)}%`;
+        document.getElementById(`factor-${index}`).style.color = totalFactor > 0 ? 'green' : (totalFactor < 0 ? 'red' : 'black');
+        
+        document.getElementById(`adj-m2-${index}`).innerText = `$${adjustedPrice.toFixed(2)}`;
+    }
+
+    function calculateVRBT() {
+        let sum = 0;
+        let count = 0;
+
+        appState.comparables.forEach((comp, index) => {
+            calculateRow(index); // Recalcular para asegurar consistencia
+            const adjPrice = parseFloat(document.getElementById(`adj-m2-${index}`).innerText.replace('$',''));
+            sum += adjPrice;
+            count++;
+        });
+
+        const vrbt = count > 0 ? sum / count : 0;
+        appState.vrbt = vrbt;
+        
+        document.getElementById('vrbt-result').innerText = vrbt.toFixed(2);
+    }
+
+    // --- PASO 4: TABLA FINAL ---
+    function renderFinalTable() {
+        const s = appState.property.surfaces;
+        const vrbt = appState.vrbt;
+
+        // Coeficientes
+        const coef = { cubierta: 1.0, semi: 0.5, descubierta: 0.2, balcon: 0.33 };
+
+        // Helper para formatear moneda
+        const fmt = (num) => `$ ${num.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}`;
+
+        // 1. Cubierta
+        const val_cubierta = parseFloat(s.cubierta || 0);
+        const hom_cubierta = val_cubierta * coef.cubierta;
+        const tot_cubierta = hom_cubierta * vrbt;
+
+        document.getElementById('tbl-s-cubierta').innerText = val_cubierta;
+        document.getElementById('tbl-h-cubierta').innerText = hom_cubierta.toFixed(2);
+        document.getElementById('tbl-val-vrbt').innerText = vrbt.toFixed(2);
+        document.getElementById('tbl-sub-cubierta').innerText = fmt(tot_cubierta);
+
+        // 2. Semicubierta
+        const val_semi = parseFloat(s.semi || 0);
+        const hom_semi = val_semi * coef.semi;
+        const tot_semi = hom_semi * vrbt;
+
+        document.getElementById('tbl-s-semi').innerText = val_semi;
+        document.getElementById('tbl-h-semi').innerText = hom_semi.toFixed(2);
+        document.getElementById('tbl-val-vrbt-2').innerText = vrbt.toFixed(2);
+        document.getElementById('tbl-sub-semi').innerText = fmt(tot_semi);
+
+        // 3. Descubierta
+        const val_desc = parseFloat(s.descubierta || 0);
+        const hom_desc = val_desc * coef.descubierta;
+        const tot_desc = hom_desc * vrbt;
+
+        document.getElementById('tbl-s-descubierta').innerText = val_desc;
+        document.getElementById('tbl-h-descubierta').innerText = hom_desc.toFixed(2);
+        document.getElementById('tbl-val-vrbt-3').innerText = vrbt.toFixed(2);
+        document.getElementById('tbl-sub-descubierta').innerText = fmt(tot_desc);
+
+        // 4. Balcón
+        const val_balc = parseFloat(s.balcon || 0);
+        const hom_balc = val_balc * coef.balcon;
+        const tot_balc = hom_balc * vrbt;
+
+        document.getElementById('tbl-s-balcon').innerText = val_balc;
+        document.getElementById('tbl-h-balcon').innerText = hom_balc.toFixed(2);
+        document.getElementById('tbl-val-vrbt-4').innerText = vrbt.toFixed(2);
+        document.getElementById('tbl-sub-balcon').innerText = fmt(tot_balc);
+
+        // Total
+        const grandTotal = tot_cubierta + tot_semi + tot_desc + tot_balc;
+        document.getElementById('tbl-grand-total').innerText = fmt(grandTotal);
+    }
+
+    // Init
+    // Pre-llenar algunos datos para demostración rápida si se desea, 
+    // o dejar vacío. Aquí dejamos vacío para que el usuario entre.
+</script>
+
+</body>
+</html>
